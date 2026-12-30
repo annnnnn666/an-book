@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>An-Book</title>
+  <script src="lucide.js"></script>
+  <style>
+    html {background:#f4f6fa}
+    html:has(#frost-keybox[data-theme="glass"]) {background:#eef1f7}
+    html:has(#frost-keybox[data-theme="gold"]) {background:#17171a;color-scheme:dark}
+    body {margin:0}
+    #frost-keybox {min-height:100vh}
+    #frost-keybox .vault-feedback {position:fixed}
+    #frost-keybox .vault-shell[aria-busy=true] {visibility:hidden}
+  </style>
+</head>
+<body>
+<div id="frost-keybox" lang="zh-CN" data-theme="formal" aria-label="An-Book 桌面窗口">
+  <div id="hexbg" aria-hidden="true" hidden></div>
+  <div class="vault-shell" aria-busy="true">
+    <aside class="side glass">
+      <div class="vault-brand"><img class="vault-logo" src="app-icon.png" alt="" width="30" height="30">An-Book</div>
+      <nav class="vault-nav" aria-label="筛选记录">
+        <span class="ind" aria-hidden="true"></span>
+        <button type="button" data-filter="all" aria-pressed="true"><i data-lucide="layers" aria-hidden="true"></i><span>全部<span class="long-label">记录</span></span></button>
+        <button type="button" data-filter="star" aria-pressed="false"><i data-lucide="star" aria-hidden="true"></i><span><span class="long-label">我的</span>收藏</span></button>
+        <div class="sec">分类<button type="button" class="category-add" data-do="add-category" aria-label="新增分类" data-tooltip="新增分类"><i data-lucide="plus" aria-hidden="true"></i><span>新增</span></button></div>
+        <div class="category-list"></div>
+      </nav>
+      <div class="vault-tools">
+        <button type="button" data-do="transfer"><i data-lucide="arrow-left-right" aria-hidden="true"></i>导入导出</button>
+        <button type="button" data-do="settings"><i data-lucide="settings" aria-hidden="true"></i>设置</button>
+      </div>
+    </aside>
+    <main class="vault-main">
+      <header class="top glass">
+        <label class="vault-search">
+          <i data-lucide="search" aria-hidden="true"></i>
+          <input type="search" class="ip" autocomplete="off" spellcheck="false" placeholder="搜索名称、地址、账号或标签" aria-label="搜索名称、地址、账号或标签">
+        </label>
+        <div class="seg" role="group" aria-label="外观主题">
+          <button type="button" data-skin="formal" aria-pressed="true">正式</button>
+          <button type="button" data-skin="glass" aria-pressed="false">玻璃</button>
+          <button type="button" data-skin="gold" aria-pressed="false">黑金</button>
+        </div>
+      </header>
+      <section class="vault-panel glass" aria-labelledby="vault-heading">
+        <div class="vault-bar">
+          <h1 id="vault-heading">全部记录</h1><span class="vault-total" aria-live="polite"></span>
+          <div class="list-controls">
+            <button class="plain" type="button" popovertarget="vault-tag-menu" aria-label="筛选标签" title="筛选标签（全部标签）"><i data-lucide="list-filter" aria-hidden="true"></i></button>
+            <div class="toolbar-menu" id="vault-tag-menu" popover role="group" aria-label="筛选标签" data-value=""></div>
+            <button class="plain" type="button" id="vault-list-secrets" aria-label="显示列表全部密码" aria-pressed="false" title="显示列表全部密码">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 5h1m4 0h13M2 11h1m4 0h3M2 17h1m4 0h1"/>
+                <path d="M10 16c1.6-2.8 3.6-4.2 6.1-4.2s4.5 1.4 6.1 4.2c-1.6 2.8-3.6 4.2-6.1 4.2S11.6 18.8 10 16Z"/>
+                <circle cx="16.1" cy="16" r="1.8" fill="currentColor" stroke="none"/>
+                <path class="eye-slash" d="M11 10.5 21 21.5"/>
+              </svg>
+            </button>
+            <button class="plain" type="button" popovertarget="vault-order-menu" aria-label="排序方式" title="排序方式（默认排序）"><i data-lucide="arrow-down-wide-narrow" aria-hidden="true"></i></button>
+            <div class="toolbar-menu" id="vault-order-menu" popover role="group" aria-label="排序方式" data-value="default">
+              <button type="button" data-choice="default" aria-pressed="true">默认排序</button>
+              <button type="button" data-choice="name" aria-pressed="false">名称排序</button>
+              <button type="button" data-choice="star" aria-pressed="false">收藏优先</button>
+              <button type="button" data-choice="newest" aria-pressed="false">最新添加</button>
+            </div>
+          </div>
+          <button type="button" class="vault-btn pri" data-do="add"><i data-lucide="plus" aria-hidden="true"></i>新增记录</button>
+        </div>
+        <div class="vault-list" role="list" aria-label="记录列表"></div>
+        <div class="vault-empty" hidden><i data-lucide="inbox" aria-hidden="true"></i><p></p><button type="button" class="vault-btn" data-do="reset">查看全部记录</button></div>
+        <div class="vault-foot"><span><i data-lucide="hard-drive" aria-hidden="true"></i>本地资料库</span></div>
+      </section>
+    </main>
+  </div>
+  <div class="vault-feedback" role="status" aria-live="polite"></div>
+  <dialog class="vault-modal glass" aria-labelledby="vault-modal-title"></dialog>
+</div>
+<style>
+  #frost-keybox {
+    --c1:#4f6bff; --c2:#a78bfa; --c3:#34d3a0;
+    --s1:linear-gradient(135deg,#7c93ff,#4f6bff); --s2:linear-gradient(135deg,#ffb36b,#ff8a3d);
+    --s3:linear-gradient(135deg,#34d3a0,#12a46c); --s4:linear-gradient(135deg,#c4a1ff,#8b5cf6);
+    --ish:0 6px 14px rgba(79,107,255,.22);
+    --g:rgba(255,255,255,.55); --g2:rgba(255,255,255,.82); --bd:rgba(255,255,255,.85);
+    --sh:0 10px 36px rgba(70,80,110,.11),0 1px 3px rgba(70,80,110,.06);
+    --tx:#1c2333; --mu:#6c7589; --pri:#4f6bff; --ok:#12a46c; --wa:#d98200; --er:#e5484d;
+    --ln:rgba(30,40,70,.08); --r:18px;
+    --sky:#eef1f7; --nav-ink:#3b4459; --ink2:#46506a; --control:rgba(255,255,255,.7); --solid:#fff;
+    --hover:rgba(255,255,255,.60); --control-edge:var(--ln); --cr:11px; --br:9px; --panel-filter:blur(22px) saturate(170%);
+    --press:linear-gradient(180deg,#6580ff,#4f6bff); --press-text:#fff; --press-sh:0 6px 16px rgba(79,107,255,.35);
+    --focus:0 0 0 4px rgba(79,107,255,.14); --select-sh:0 3px 12px rgba(70,80,110,.10);
+    --overlay:rgba(40,48,72,.22); --overlay-blur:blur(6px); --modal-sh:0 24px 70px rgba(40,50,80,.25);
+    --tag-tool:rgba(79,107,255,.12); --tag-prod:rgba(229,72,77,.11); --tag-test:rgba(217,130,0,.13); --tag-local:rgba(18,164,108,.12);
+    --background-glow:radial-gradient(520px 420px at 8% 8%,rgba(150,185,255,.55),transparent 70%),radial-gradient(560px 460px at 92% 12%,rgba(205,180,255,.50),transparent 70%),radial-gradient(600px 480px at 75% 95%,rgba(150,235,205,.45),transparent 70%),radial-gradient(500px 400px at 5% 90%,rgba(255,205,170,.40),transparent 70%);
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,'SF Pro Display','Inter','Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+    font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased; color-scheme:light;
+    position:relative; isolation:isolate; container:vault / inline-size; box-sizing:border-box; color:var(--tx);
+    background:var(--background-glow),var(--sky);
+  }
+  #frost-keybox[data-theme="formal"] {
+    --g:#fff; --g2:#fff; --bd:#e3e7ef; --sh:0 1px 2px rgba(16,24,40,.05),0 2px 6px rgba(16,24,40,.04);
+    --tx:#1a202c; --mu:#667085; --pri:#1f4fd8; --ln:#e8ebf2; --r:10px; --c1:#1f4fd8; --c2:#7d9bef; --c3:#b9c9f6;
+    --s1:#1f4fd8; --s2:#0f8a8a; --s3:#2f855a; --s4:#b7791f; --ish:none;
+    --sky:#f4f6fa; --background-glow:none; --hover:#f6f8fd; --control:#fff; --control-edge:#d5dae4; --cr:8px; --br:8px; --panel-filter:none;
+    --press:var(--pri); --press-sh:none; --overlay:rgba(16,24,40,.45); --overlay-blur:none;
+    --select-sh:none; --tag-tool:rgba(31,79,216,.09);
+  }
+  #frost-keybox[data-theme="gold"] {
+    color-scheme:dark;
+    --g:linear-gradient(160deg,rgba(44,44,48,.72),rgba(16,16,19,.82)); --g2:linear-gradient(160deg,rgba(52,52,57,.94),rgba(20,20,23,.96));
+    --bd:rgba(212,175,95,.16); --sh:inset 1px 1px 0 rgba(255,255,255,.07),inset -12px -14px 26px -8px rgba(0,0,0,.95),0 22px 50px rgba(0,0,0,.7);
+    --tx:#ece8dc; --mu:#97917f; --pri:#d4af5f; --ok:#7fd1a8; --wa:#e0ad62; --er:#ff7b7b; --ln:rgba(255,255,255,.07); --r:18px;
+    --c1:#d4af5f; --c2:#8c7a52; --c3:#b9bec6; --s1:linear-gradient(135deg,#e2c178,#b8923f); --s2:linear-gradient(135deg,#5a5a62,#2b2b31);
+    --s3:linear-gradient(135deg,#8c7a52,#4a4029); --s4:linear-gradient(135deg,#6b6f78,#33363d); --ish:0 6px 16px rgba(0,0,0,.6);
+    --sky:#17171a; --background-glow:none; --nav-ink:#c9c4b5; --ink2:#bdb6a2; --hover:rgba(212,175,95,.05);
+    --control:linear-gradient(180deg,#2c2c31,#1b1b1f); --solid:#36363c; --control-edge:var(--bd); --panel-filter:blur(22px) saturate(140%);
+    --press:linear-gradient(180deg,#e2c178,#b8923f); --press-text:#141210; --press-sh:inset 0 1px rgba(255,255,255,.45),0 6px 16px rgba(212,175,95,.22);
+    --focus:0 0 0 3px rgba(212,175,95,.15); --select-sh:0 4px 14px rgba(0,0,0,.6);
+    --overlay:rgba(0,0,0,.6); --modal-sh:0 24px 70px rgba(0,0,0,.6);
+    --tag-tool:rgba(212,175,95,.14); --tag-prod:rgba(255,123,123,.12); --tag-test:rgba(233,181,106,.12); --tag-local:rgba(127,209,168,.1);
+  }
+  #frost-keybox *,#frost-keybox *::before,#frost-keybox *::after {box-sizing:border-box}
+  #frost-keybox [hidden] {display:none!important}
+  #frost-keybox :is(h1,h2,h3,p,form) {margin:0;color:inherit;line-height:1.45;overflow-wrap:anywhere}
+  #frost-keybox :is(button,input,textarea,select) {font:inherit;color:inherit;min-width:0;margin:0;letter-spacing:normal}
+  #frost-keybox :is(button,select) {cursor:pointer}
+  #frost-keybox button {border:0;padding:0;background:none;white-space:nowrap;transition:background .2s,box-shadow .2s,color .2s,transform .2s}
+  #frost-keybox button:disabled {opacity:.4;cursor:default}
+  #frost-keybox button:active:not(:disabled) {transform:scale(.96)}
+  #frost-keybox :focus-visible {outline:2px solid var(--pri);outline-offset:2px}
+  #frost-keybox :is(svg,i[data-lucide]) {width:16px;height:16px;flex:none;display:inline-block;stroke-width:1.85;vertical-align:middle}
+  #frost-keybox .glass {position:relative;background:var(--g);backdrop-filter:var(--panel-filter);-webkit-backdrop-filter:var(--panel-filter);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--sh)}
+  #frost-keybox .vault-shell {position:relative;display:grid;grid-template-columns:clamp(168px,20cqi,232px) minmax(0,1fr);gap:16px;padding:16px;max-width:1160px;margin:auto}
+  #frost-keybox .side {display:flex;flex-direction:column;padding:18px 12px 14px;min-width:0}
+  #frost-keybox .vault-brand {display:flex;align-items:center;gap:10px;padding:1px 12px 23px;font-size:16px;font-weight:650;letter-spacing:.2px}
+  #frost-keybox .vault-logo {display:block;width:30px;height:30px;flex:none;object-fit:contain}
+  #frost-keybox .vault-nav {display:grid;position:relative;gap:4px;min-width:0}
+  #frost-keybox :is(.vault-nav,.vault-tools) button {display:flex;position:relative;align-items:center;gap:10px;padding:9px 12px;min-height:42px;border-radius:var(--cr);color:var(--nav-ink);text-align:left}
+  #frost-keybox :is(.vault-nav,.vault-tools) button:hover {background:var(--hover);transform:translateX(2px)}
+  #frost-keybox .vault-nav [aria-pressed="true"] {color:var(--pri);font-weight:600}
+  #frost-keybox .ind {position:absolute;left:0;top:0;width:100%;height:42px;pointer-events:none;background:var(--g2);border-radius:var(--cr);box-shadow:var(--select-sh)}
+  #frost-keybox .ind.ready {transition:transform .38s cubic-bezier(.3,.8,.3,1),height .38s cubic-bezier(.3,.8,.3,1)}
+  #frost-keybox .vault-nav .sec {display:flex;align-items:center;justify-content:space-between;padding:12px 4px 0 12px;font-size:12px;color:var(--mu);font-weight:550}
+  #frost-keybox .vault-nav .category-add {min-height:28px;padding:4px 7px;gap:3px;color:var(--pri)}
+  #frost-keybox .category-list {display:grid;gap:4px;max-height:276px;overflow:auto;scrollbar-width:thin;min-width:0}
+  #frost-keybox .category-list button {width:100%;min-width:0}
+  #frost-keybox .category-list [aria-pressed="true"] {background:var(--hover)}
+  #frost-keybox .category-name {min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #frost-keybox .vault-nav small {margin-left:auto;font-size:12px;color:var(--mu)}
+  #frost-keybox .dot {margin:0 4px;height:8px;width:8px;background:var(--tone);border-radius:99px;flex:none}
+  #frost-keybox :is([data-filter="tool"],.bl) {--tone:var(--pri);--tint:var(--tag-tool)}
+  #frost-keybox :is([data-filter="prod"],.er) {--tone:var(--er);--tint:var(--tag-prod)}
+  #frost-keybox :is([data-filter="test"],.wa) {--tone:var(--wa);--tint:var(--tag-test)}
+  #frost-keybox :is([data-filter="local"],.ok) {--tone:var(--ok);--tint:var(--tag-local)}
+  #frost-keybox .vault-tools {display:grid;gap:3px;margin-top:auto;padding-top:11px;border-top:1px solid var(--ln)}
+  #frost-keybox .vault-main {display:flex;flex-direction:column;gap:16px;min-width:0}
+  #frost-keybox .top.glass {display:flex;align-items:center;gap:12px;min-height:58px;padding:9px 16px;z-index:2;position:sticky;top:16px}
+  #frost-keybox .vault-search {position:relative;display:flex;align-items:center;min-width:0;flex:1}
+  #frost-keybox .vault-search [data-lucide] {position:absolute;left:12px;width:18px;height:18px;color:var(--mu);pointer-events:none}
+  #frost-keybox :is(.ip,.sl,.ta) {display:block;width:100%;height:38px;padding:0 12px;border:1px solid var(--control-edge);border-radius:var(--cr);background:var(--control);transition:border-color .2s,box-shadow .2s,background-color .2s}
+  #frost-keybox .vault-search .ip {padding-left:39px}
+  #frost-keybox :is(.ip,.sl,.ta):focus {background:var(--solid);border-color:var(--pri);box-shadow:var(--focus);outline:none}
+  #frost-keybox ::placeholder {color:var(--mu);opacity:1}
+  #frost-keybox .seg {display:flex;align-items:center;padding:3px;gap:2px;border-radius:var(--cr);background:var(--g)}
+  #frost-keybox .seg button {padding:4px 12px;font-size:13px;color:var(--mu);border-radius:8px}
+  #frost-keybox .seg button:hover {color:var(--tx)}
+  #frost-keybox .seg [aria-pressed="true"] {background:var(--solid);color:var(--tx);font-weight:600;box-shadow:0 1px 6px rgba(70,80,110,.15)}
+  #frost-keybox :is(.ib,.vault-btn,.plain) {display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none}
+  #frost-keybox .ib {width:38px;height:38px;border-radius:12px;background:var(--hover);color:var(--nav-ink)}
+  #frost-keybox .ib:hover {background:var(--solid)}
+  #frost-keybox .vault-btn {height:36px;padding:0 15px;border-radius:var(--cr);border:1px solid var(--control-edge);background:var(--control);color:var(--nav-ink);font-weight:500}
+  #frost-keybox .vault-btn:hover:not(:disabled) {background:var(--solid);box-shadow:0 4px 14px rgba(70,80,110,.12);color:var(--pri)}
+  #frost-keybox .vault-btn.pri,#frost-keybox .vault-btn.pri:hover {color:var(--press-text);background:var(--press);border:none;box-shadow:var(--press-sh);font-weight:600}
+  #frost-keybox .vault-btn.pri:hover {filter:brightness(1.06)}
+  #frost-keybox .vault-btn.sm {font-size:13px;height:30px;padding:0 11px;border-radius:var(--br)}
+  #frost-keybox .vault-panel {display:flex;flex-direction:column;min-width:0;padding:0 20px;flex:1}
+  #frost-keybox .vault-bar {display:flex;align-items:center;gap:10px;padding:18px 0 15px;border-bottom:1px solid var(--ln)}
+  #frost-keybox .vault-bar h1 {font-weight:650;font-size:22px;letter-spacing:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #frost-keybox .vault-total {font-size:13px;color:var(--mu);white-space:nowrap}
+  #frost-keybox .list-controls {display:flex;align-items:center;gap:6px;margin-left:auto}
+  #frost-keybox .list-controls > button {width:36px;height:36px;border-radius:var(--cr)}
+  #frost-keybox #vault-list-secrets svg {width:22px;height:22px;stroke-width:1.8}
+  #frost-keybox #vault-list-secrets[aria-pressed="false"] .eye-slash,
+  #frost-keybox #vault-list-secrets[aria-pressed="true"] circle {display:none}
+  #frost-keybox .list-controls > button:is(:hover,[aria-pressed="true"],.filter-active) {color:var(--pri);background:var(--tag-tool)}
+  #frost-keybox .toolbar-menu {position:fixed;inset:auto;position-area:bottom span-left;position-try-fallbacks:flip-inline,flip-block;margin:8px 0;padding:8px;width:196px;max-width:calc(100vw - 24px);max-height:min(300px,50vh);overflow:auto;color:var(--tx);background:var(--g2);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--sh)}
+  #frost-keybox .toolbar-menu:popover-open {display:grid;gap:3px}
+  #frost-keybox .toolbar-menu button {min-height:40px;padding:8px 12px;text-align:left;border-radius:var(--cr);white-space:normal;overflow-wrap:anywhere}
+  #frost-keybox .toolbar-menu button:is(:hover,:focus-visible,[aria-pressed="true"]) {color:var(--pri);background:var(--tag-tool)}
+  #frost-keybox .vault-list {display:block;max-height:456px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--ln) transparent;overscroll-behavior:contain}
+  #frost-keybox .vault-row {display:flex;align-items:center;min-height:76px;gap:13px;border-bottom:1px solid var(--ln);padding:10px 0 10px 2px}
+  #frost-keybox .vault-row:last-child {border-color:transparent}
+  #frost-keybox .vault-row:focus-within {outline-offset:-2px}
+  #frost-keybox .vault-row button:focus-visible {outline-offset:-2px}
+  #frost-keybox .vault-row .ico {display:grid;place-items:center;border-radius:13px;background:var(--emblem);box-shadow:var(--ish);flex:none;width:40px;height:40px;color:white}
+  #frost-keybox .ico svg {height:21px;width:21px;stroke-width:1.9}
+  #frost-keybox .vault-info {flex:1;min-width:0;display:grid;gap:3px}
+  #frost-keybox .vault-identity,#frost-keybox .vault-meta {display:flex;align-items:center;min-width:0;gap:9px}
+  #frost-keybox .vault-badges {display:flex;align-items:center;gap:5px;min-width:0;overflow-x:auto;scrollbar-width:none}
+  #frost-keybox .vault-badges:empty {display:none}
+  #frost-keybox .vault-identity .record-name {font-size:15px;font-weight:620;line-height:1.6;white-space:nowrap;min-width:0;flex:none;max-width:52%}
+  #frost-keybox .tag {color:color-mix(in srgb,var(--tone) 75%,var(--tx));background:var(--tint);font-size:12px;font-weight:550;border-radius:99px;line-height:1.6;padding:1px 9px;white-space:nowrap}
+  #frost-keybox .tag.kind {--tone:var(--mu);--tint:var(--ln);overflow:hidden;text-overflow:ellipsis;max-width:36%;min-width:0}
+  #frost-keybox .tag.dev {--tone:var(--pri);--tint:var(--tag-tool)}
+  #frost-keybox .tag.custom {white-space:normal;max-width:100%;overflow-wrap:anywhere}
+  #frost-keybox .tag.custom:not(.er,.wa,.dev,.ok) {--tone:var(--pri);--tint:var(--tag-tool)}
+  #frost-keybox .vault-badges .tag {flex:none;max-width:11em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #frost-keybox .plain {color:var(--mu);height:30px;width:30px;border-radius:var(--br)}
+  #frost-keybox .plain:hover,#frost-keybox .plain[aria-expanded="true"] {background:var(--control);color:var(--pri)}
+  #frost-keybox .vault-fav {height:26px;width:26px;margin-left:-5px;color:color-mix(in srgb,var(--mu) 70%,transparent)}
+  #frost-keybox .vault-fav svg {width:15px;height:15px}
+  #frost-keybox .vault-fav[aria-pressed="true"] {color:var(--wa)}
+  #frost-keybox .vault-fav[aria-pressed="true"] svg {fill:currentColor}
+  #frost-keybox .vault-meta {gap:5px;color:color-mix(in srgb,var(--mu) 87%,var(--tx));font-size:13px;line-height:1.5}
+  #frost-keybox .vault-meta .field-copy {max-width:100%;min-height:24px;padding:2px 4px}
+  #frost-keybox .vault-meta [data-copy="account"] {max-width:43%}
+  #frost-keybox .vault-meta .field-masked {flex:none;letter-spacing:.1em}
+  #frost-keybox .vault-meta [data-copy="secret"]:not(.field-masked) {max-width:45%;white-space:normal;overflow-wrap:anywhere}
+  #frost-keybox .field-separator {color:var(--mu);opacity:.65;flex:none}
+  #frost-keybox button.field-copy {color:inherit;text-align:left;border-radius:4px}
+  #frost-keybox button.field-copy:is(:hover,:focus-visible),#frost-keybox .record-actions .plain:not(:disabled):is(:hover,:focus-visible) {color:var(--pri);background:var(--tag-tool)}
+  #frost-keybox .vault-meta button,#frost-keybox .record-name {overflow:hidden;text-overflow:ellipsis}
+  #frost-keybox .record-actions {display:flex;align-items:center;gap:4px;flex:none}
+  #frost-keybox .record-actions .plain {width:34px;height:34px}
+  #frost-keybox .record-actions .plain[data-do="delete"]:is(:hover,:focus-visible) {color:var(--er);background:var(--tag-prod)}
+  #frost-keybox button[data-copy].done {color:var(--ok);background:var(--tag-local)}
+  #frost-keybox .vault-foot {display:flex;align-items:center;justify-content:space-between;min-height:43px;border-top:1px solid var(--ln);margin-top:auto;color:var(--mu);font-size:12px}
+  #frost-keybox .vault-foot span {display:flex;align-items:center;gap:6px}
+  #frost-keybox .vault-foot svg {width:14px;height:14px}
+  #frost-keybox .vault-empty {min-height:240px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;flex:1;color:var(--mu)}
+  #frost-keybox .vault-empty>svg {width:28px;height:28px}
+  #frost-keybox .vault-hidden {min-height:370px;display:grid;place-items:center}
+  #frost-keybox .vault-hidden button {display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--g2)}
+  #frost-keybox kbd {padding:3px 8px;border:1px solid var(--control-edge);background:var(--control);border-radius:8px;box-shadow:0 2px 0 var(--ln);font:600 13px/1.7 'Segoe UI',sans-serif;color:var(--tx);white-space:nowrap}
+  #frost-keybox .vault-feedback {position:absolute;top:24px;right:24px;max-width:calc(100% - 48px);z-index:10;pointer-events:none}
+  #frost-keybox .tt {display:flex;gap:9px;align-items:center;padding:11px 18px;background:var(--g2);border-radius:14px;animation:vault-pop .15s both;overflow-wrap:anywhere}
+  #frost-keybox .tt::before {content:'';width:8px;height:8px;border-radius:100%;background:var(--ok);flex:none}
+  #frost-keybox .tt.out {animation:vault-out .25s both}
+  #frost-keybox .vault-modal {position:fixed;margin:auto;inset:0;padding:24px 26px;width:min(520px,calc(100% - 28px));background:var(--g2);box-shadow:var(--modal-sh);max-height:90vh;color:var(--tx);overflow:auto}
+  #frost-keybox .vault-modal[open] {animation:vault-pop .25s cubic-bezier(.2,.9,.3,1.2) both}
+  #frost-keybox .vault-modal::backdrop {background:var(--overlay);backdrop-filter:var(--overlay-blur)}
+  #frost-keybox .modal-heading {display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
+  #frost-keybox .modal-heading h2 {font-size:18px;font-weight:650}
+  #frost-keybox .fg {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
+  #frost-keybox .fw {grid-column:1/-1}
+  #frost-keybox .fi {display:flex;flex-direction:column;gap:6px;min-width:0}
+  #frost-keybox .fi label {color:var(--ink2);font-weight:550;font-size:13px}
+  #frost-keybox .fi em {font-style:normal;color:var(--er)}
+  #frost-keybox .ta {resize:vertical;height:72px;padding:10px 12px}
+  #frost-keybox .with-eye {position:relative;display:flex;align-items:center}
+  #frost-keybox .with-eye input {padding-right:41px}
+  #frost-keybox .with-eye button {position:absolute;right:4px}
+  #frost-keybox .category-picker,#frost-keybox .category-inline {display:flex;gap:6px;align-items:center;min-width:0}
+  #frost-keybox .category-inline {flex-direction:row;margin-top:4px}
+  #frost-keybox .ft {display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;align-items:center;justify-content:flex-end}
+  #frost-keybox .hint,#frost-keybox .field-help {color:var(--ink2);font-size:13px}
+  #frost-keybox .field-help {margin-top:10px;font-size:12px}
+  #frost-keybox .vault-btn.pri.danger {background:var(--er);box-shadow:0 6px 16px rgba(229,72,77,.3)}
+  #frost-keybox .setting-line {display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:14px}
+  #frost-keybox .setting-line>span {margin-right:auto;font-weight:550}
+  #frost-keybox .transfer {display:grid;gap:12px;grid-template-columns:1fr 1fr;margin-top:14px}
+  #frost-keybox .transfer .vault-btn {height:70px;gap:10px}
+  #frost-keybox .transfer svg {width:20px;height:20px}
+  #frost-keybox .display-value {user-select:all;overflow-wrap:anywhere;padding:14px;background:var(--control);border-radius:var(--cr);font-size:16px}
+  #frost-keybox .vault-preview {display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;line-height:1.45;font-weight:550;overflow-wrap:anywhere}
+  #frost-keybox .vault-preview small {color:var(--mu);font-weight:400;font-size:13px}
+  #frost-keybox .view-group {display:flex;gap:14px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--ln)}
+  #frost-keybox .view-group>div {display:grid;gap:3px;min-width:0;justify-items:start;overflow-wrap:anywhere}
+  #frost-keybox .view-group .field-copy {min-height:24px;min-width:0;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+  #frost-keybox .view-group small {font-size:12px;color:var(--ink2)}
+  #frost-keybox .view-group .plain {margin-left:auto}
+  #frost-keybox .details-feedback {margin-right:auto;color:var(--ok);font-size:13px}
+  #frost-keybox.sw-t :is(.glass,button,input,select,.tag,.seg,.ind,h1) {transition:color .4s,background-color .4s,border-color .4s,box-shadow .4s}
+  #frost-keybox[data-theme="formal"] .seg {background:#f4f6fa}
+  #frost-keybox[data-theme="formal"] .ind {background:var(--tag-tool)}
+  #frost-keybox[data-theme="gold"] .ico {color:#f1d89a;background:var(--s2)}
+  #frost-keybox[data-theme="gold"] .vault-btn:not(.pri) {box-shadow:inset -2px -3px 6px rgba(0,0,0,.75);color:#e9e4d6}
+  #frost-keybox[data-theme="gold"] .vault-btn:not(.pri):hover {border-color:rgba(212,175,95,.4)}
+  #frost-keybox[data-theme="gold"] :is(.ip,.sl,.ta) {background:rgba(0,0,0,.45);box-shadow:inset 0 2px 5px rgba(0,0,0,.75)}
+  #frost-keybox[data-theme="gold"] :is(.ip,.sl,.ta):focus {background:rgba(0,0,0,.6);box-shadow:var(--focus)}
+  #frost-keybox[data-theme="gold"] option {background:#1d1d21}
+  #frost-keybox[data-theme="gold"] .ib {background:rgba(0,0,0,.35);border:1px solid var(--bd)}
+  #frost-keybox[data-theme="gold"] .ib:hover {background:rgba(255,255,255,.07)}
+  #frost-keybox[data-theme="gold"] .seg {background:rgba(0,0,0,.45)}
+  #frost-keybox[data-theme="gold"] .seg [aria-pressed="true"] {background:linear-gradient(180deg,#3a3a40,#26262b);color:#f1d89a;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+  #frost-keybox[data-theme="gold"] .ind {background:linear-gradient(160deg,#36363c,#1c1c20)}
+  #frost-keybox[data-theme="gold"] :is(.vault-nav [aria-pressed="true"],.bl) {color:#f1d89a}
+  #frost-keybox[data-theme="gold"] .tt::before {background:#e2c178}
+  #frost-keybox #hexbg {position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;background:radial-gradient(ellipse at top left,#222227,transparent 65%),radial-gradient(ellipse at bottom right,#1c1c20,transparent 60%)}
+  #frost-keybox #hexbg canvas {width:100%;height:100%;position:absolute;inset:0}
+  #frost-keybox #hexbg span {position:absolute;height:1.2px;width:160px;left:0;top:var(--track);background:linear-gradient(90deg,transparent,#f1d89a,transparent);animation:vault-line var(--timing) linear infinite;animation-delay:var(--offset)}
+  #frost-keybox[data-theme="gold"] .glass::after {content:'';pointer-events:none;position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(105deg,transparent 44%,rgba(241,216,154,.85) 50%,transparent 56%) 120% 0/300% 100%,rgba(212,175,95,.2);mask:linear-gradient(#fff,#fff) content-box,linear-gradient(#fff,#fff);mask-composite:exclude;animation:vault-flow 6s linear infinite}
+  @keyframes vault-line {from {transform:translateX(-160px)}to {transform:translateX(100cqi)}}
+  @keyframes vault-flow {from {background-position:120% 0}to {background-position:-20% 0}}
+  @keyframes vault-pop {from {opacity:0;transform:translateY(10px) scale(.96)}to {opacity:1;transform:none}}
+  @keyframes vault-out {to {opacity:0;transform:translateY(5px)}}
+  @container vault (max-width:930px) {
+    #frost-keybox .vault-shell {padding:12px;gap:12px;grid-template-columns:158px minmax(0,1fr)}
+    #frost-keybox .vault-main {gap:12px}
+    #frost-keybox .vault-panel {padding:0 15px}
+    #frost-keybox .vault-row {gap:10px}
+    #frost-keybox .vault-meta {font-size:12px}
+    #frost-keybox .vault-row .ico {height:36px;width:36px;border-radius:11px}
+    #frost-keybox .vault-identity {gap:6px}
+  }
+  @container vault (min-width:601px) {
+    #frost-keybox .vault-panel {min-height:571px}
+    #frost-keybox .vault-list {scrollbar-gutter:stable}
+  }
+  @container vault (max-width:810px) {
+    #frost-keybox .vault-shell {grid-template-columns:100%;gap:12px}
+    #frost-keybox .side {padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 10px}
+    #frost-keybox .vault-brand {padding:0 4px}
+    #frost-keybox .vault-nav {display:flex;grid-column:1/-1;grid-row:2;gap:3px;flex-wrap:wrap}
+    #frost-keybox .vault-nav button {height:36px;min-height:36px;flex:1;padding:4px 7px;gap:6px;justify-content:center}
+    #frost-keybox .vault-nav small {margin-left:0}
+    #frost-keybox .vault-tools {grid-column:2;grid-row:1;display:flex;padding:0;border:0;margin:0}
+    #frost-keybox .vault-tools button {padding:4px 9px;font-size:13px;min-height:34px;gap:6px}
+    #frost-keybox .ind {display:none}
+    #frost-keybox .vault-nav .sec {flex:1;padding:0 4px;justify-content:flex-end;gap:6px;min-width:104px}
+    #frost-keybox .category-list {display:flex;flex:1 0 100%;flex-wrap:wrap;gap:4px;max-height:108px}
+    #frost-keybox .category-list button {width:auto;flex:0 0 auto;max-width:100%;padding-inline:12px}
+    #frost-keybox .vault-nav [aria-pressed="true"] {background:var(--g2);box-shadow:var(--select-sh)}
+    #frost-keybox .top.glass {padding:9px 12px;gap:9px;top:12px}
+  }
+  @container vault (max-width:600px) {
+    #frost-keybox .vault-shell,#frost-keybox .vault-main {gap:9px}
+    #frost-keybox .vault-shell {padding:9px}
+    #frost-keybox .side {padding:8px;gap:5px}
+    #frost-keybox .vault-brand {gap:6px}
+    #frost-keybox .vault-tools button {padding:3px 6px}
+    #frost-keybox .vault-nav {gap:1px}
+    #frost-keybox .vault-nav button {font-size:13px;gap:3px;min-height:34px;padding-inline:4px}
+    #frost-keybox :is(.vault-nav small,.vault-nav [data-filter] [data-lucide]) {display:none}
+    #frost-keybox .vault-nav .dot {height:6px;width:6px;margin:0 1px}
+    #frost-keybox .top.glass {padding:8px;flex-wrap:wrap;gap:8px;min-height:0}
+    #frost-keybox .vault-search {flex-basis:100%}
+    #frost-keybox .vault-search input {font-size:14px}
+    #frost-keybox .vault-panel {padding-inline:12px}
+    #frost-keybox .vault-bar {display:grid;grid-template-columns:minmax(0,max-content) minmax(30px,1fr) auto auto;gap:6px;padding:12px 0}
+    #frost-keybox .list-controls {grid-column:3;grid-row:1}
+    #frost-keybox .vault-bar h1 {font-size:17px;white-space:nowrap}
+    #frost-keybox .vault-bar .vault-btn {padding-inline:10px;gap:4px;font-size:13px}
+    #frost-keybox .vault-row {display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;padding:12px 0}
+    #frost-keybox .record-actions {grid-column:2;justify-self:end}
+    #frost-keybox .vault-list {max-height:none}
+    #frost-keybox .vault-info {gap:2px}
+    #frost-keybox .vault-identity .record-name {font-size:14px}
+    #frost-keybox .vault-modal {padding:18px}
+    #frost-keybox .fg {gap:13px;grid-template-columns:minmax(0,1fr)}
+    #frost-keybox .vault-feedback {top:14px;right:14px}
+  }
+  @container vault (max-width:430px) {
+    #frost-keybox .long-label {display:none}
+    #frost-keybox .vault-identity {gap:5px}
+    #frost-keybox .vault-fav {margin-left:0}
+    #frost-keybox .category-list button {padding-inline:6px}
+  }
+  @container vault (max-width:380px) {
+    #frost-keybox .vault-nav button {font-size:12px;padding-inline:2px}
+    #frost-keybox .vault-tools svg,#frost-keybox .vault-nav .dot {display:none}
+    #frost-keybox .vault-total {font-size:12px}
+  }
+  @media (pointer:coarse) {
+    #frost-keybox :is(.vault-nav button,.vault-tools button,.seg button,.field-copy,.ib,.plain,.vault-order select,.vault-btn,.vault-search input,.fi input,.sl) {min-height:44px}
+    #frost-keybox :is(.ib,.plain,.vault-order select) {min-width:44px}
+    #frost-keybox .record-actions .plain,#frost-keybox .vault-meta .field-copy,#frost-keybox .view-group .field-copy {min-height:44px}
+    #frost-keybox :is(.vault-search input,.fi input,.ta,.sl) {font-size:16px}
+  }
+  @media (prefers-reduced-motion:reduce) {
+    #frost-keybox *,#frost-keybox *::after,#frost-keybox *::before {animation:none!important;transition:none!important}
+  }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('frost-keybox');
+  const find = selector => root.querySelector(selector);
+  const all = selector => Array.from(root.querySelectorAll(selector));
+  const search = find('.vault-search input');
+  const order = find('#vault-order-menu');
+  const list = find('.vault-list');
+  const shell = find('.vault-shell');
+  const dialog = find('.vault-modal');
+  const indicator = find('.ind');
+  const feedback = find('.vault-feedback');
+  const backdrop = find('#hexbg');
+  const categoryNames = new Map([['','未分类']]);
+  const labelFilter = find('#vault-tag-menu');
+  const showListSecrets = find('#vault-list-secrets');
+  const fields = {address:'地址',account:'账号',secret:'密码'};
+  const passwordMask = '••••••••••';
+  let records = [];
+  let nextId = 1;
+  let filter = 'all';
+  let shortcut = ['Alt','Q'];
+  let recording = false;
+  let feedbackTimer;
+  let themeTimer;
+  const bridge = window.chrome?.webview;
+  const pending = new Map();
+  let requestId = 0;
+  let committed;
+  let busy = false;
+  let shortcutActive = true;
+  const rpc = (action, payload={}) => new Promise((resolve,reject) => {
+    if (!bridge) { reject(Error('请通过 An-Book 桌面程序打开。')); return; }
+    const id = ++requestId;
+    pending.set(id,{resolve,reject});
+    bridge.postMessage({id,action,...payload});
+  });
+  bridge?.addEventListener('message',event => {
+    const {id,result,error,notice} = event.data;
+    if (notice==='hidden') {
+      if (showListSecrets.getAttribute('aria-pressed')==='true') setListSecrets(false);
+      if (dialog.querySelector('[data-value="secret"]')) dialog.close();
+      const input=find('#vault-key');
+      if (input?.type==='text') find('dialog [data-do="reveal"]')?.click();
+    }
+    if (notice==='shown' && !dialog.open) search.focus({preventScroll:true});
+    const call = pending.get(id);
+    if (!call) return;
+    pending.delete(id);
+    if (error) call.reject(Error(error));
+    else call.resolve(result);
+  });
+  const escapeText = value => String(value??'').replace(/[&<>"']/g,character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
+  const glyph = name => `<i data-lucide="${name}" aria-hidden="true"></i>`;
+  const icons = () => globalThis.lucide?.createIcons({attrs:{width:16,height:16}});
+  const tag = item => {
+    const name = escapeText(categoryNames.get(item.category));
+    return `<span class="tag kind" title="${name}">${name}</span>`;
+  };
+  const button = (action,label,style='',symbol='') => `<button type="button" class="vault-btn ${style}" data-do="${action}">${symbol ? glyph(symbol) : ''}${label}</button>`;
+  const plain = (action,symbol,label,extra='') => `<button type="button" class="plain" data-do="${action}" title="${label}" aria-label="${label}" ${extra}>${glyph(symbol)}</button>`;
+  const recordFor = target => records.find(item => item.id===Number(target.closest('[data-record]')?.dataset.record));
+  const byName = new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'});
+  const belongs = item => filter==='all' || (filter==='star' ? item.favorite : item.category===filter);
+  const normalize = value => value.normalize('NFKC').trim().toLowerCase();
+  const splitLabels = value => value.split(/[,，、]+/).map(label => label.trim()).filter(Boolean);
+  const labelColors = new Map([['生产','er'],['测试','wa'],['开发','dev'],['本地','ok']]);
+  function labelBadges(item) {
+    const seen = new Set();
+    return splitLabels(item.labels || '').map(label => {
+      const key = normalize(label);
+      if (!key || seen.has(key)) return '';
+      seen.add(key);
+      const text = escapeText(label);
+      return `<span class="tag custom ${labelColors.get(key) || ''}" title="${text}">${text}</span>`;
+    }).join('');
+  }
+  const keywords = () => normalize(search.value).split(/\s+/).filter(Boolean);
+  const matchesLabel = item => !labelFilter.value || splitLabels(item.labels).some(label => normalize(label)===labelFilter.value);
+  function drawLabelOptions() {
+    const selected = labelFilter.value;
+    const labels = new Map();
+    for (const item of records) {
+      for (const label of splitLabels(item.labels)) {
+        const key = normalize(label);
+        if (key && !labels.has(key)) labels.set(key,label);
+      }
+    }
+    labelFilter.innerHTML = '<button type="button" data-choice="">全部标签</button>' + [...labels].sort((first,second) => byName.compare(first[1],second[1])).map(([key,label]) =>
+      `<button type="button" data-choice="${escapeText(key)}">${escapeText(label)}</button>`).join('');
+    labelFilter.value = labels.has(selected) ? selected : '';
+  }
+  function matches(item,terms) {
+    if (!belongs(item) || !matchesLabel(item)) return false;
+    const text = normalize([item.name,item.address,item.account,categoryNames.get(item.category),item.labels,item.note].join(' '));
+    return terms.every(term => text.includes(term));
+  }
+
+  function announce(message) {
+    clearTimeout(feedbackTimer);
+    feedback.innerHTML = `<div class="tt glass">${escapeText(message)}</div>`;
+    feedbackTimer = setTimeout(() => {
+      feedback.firstElementChild?.classList.add('out');
+      feedbackTimer = setTimeout(() => feedback.replaceChildren(),250);
+    },2100);
+  }
+  function moveIndicator(animated=false) {
+    const current = find('.vault-nav > [aria-pressed="true"]');
+    indicator.hidden = !current;
+    if (!current) return;
+    indicator.classList.toggle('ready',animated);
+    indicator.style.transform = `translateY(${current.offsetTop}px)`;
+    indicator.style.height = current.offsetHeight+'px';
+  }
+  function drawCategories() {
+    find('.category-list').innerHTML = [...categoryNames].filter(([key])=>key || records.some(item=>!item.category)).map(([key,label]) =>
+      `<button type="button" data-filter="${key}" aria-pressed="false"><i data-lucide="folder" aria-hidden="true"></i><span class="category-name" data-tooltip="${escapeText(label)}">${escapeText(label)}</span><small></small></button>`
+    ).join('');
+  }
+  function countCategories() {
+    for (const control of all('.vault-nav [data-filter]')) {
+      control.setAttribute('aria-pressed',String(control.dataset.filter===filter));
+      const count = control.querySelector('small');
+      if (count) count.textContent = records.filter(item => item.category===control.dataset.filter).length;
+    }
+  }
+  function copyAllButton(item) {
+    const disabled = Object.keys(fields).some(key => item[key]) ? '' : ' disabled';
+    return `<button type="button" class="plain" data-copy="all" title="复制全部（地址、账号和密码）" aria-label="复制全部"${disabled}>${glyph('copy')}</button>`;
+  }
+  function fieldCopy(item,key,brief=false) {
+    if (!item[key]) return '<span>未填写</span>';
+    const label = '复制'+fields[key];
+    const masked = key==='secret' && (!brief || showListSecrets.getAttribute('aria-pressed')!=='true');
+    const value = masked ? passwordMask : brief && key==='address' ? item[key].replace(/^https?:\/\//i,'') : item[key];
+    return `<button type="button" class="field-copy${masked?' field-masked':''}" data-copy="${key}" data-value="${key}" title="${label}" aria-label="${label}">${escapeText(value)}</button>`;
+  }
+  function row(item) {
+    const meta = Object.keys(fields).filter(key => item[key]).map(key => fieldCopy(item,key,true)).join('<span class="field-separator" aria-hidden="true">|</span>');
+    const starLabel = item.favorite?'取消收藏':'添加收藏';
+    return `<div class="vault-row" role="listitem" data-record="${item.id}">
+      <span class="ico" style="--emblem:var(--s1)" aria-hidden="true">${glyph('link-2')}</span>
+      <div class="vault-info">
+        <div class="vault-identity">
+          <span class="record-name" tabindex="-1" title="${escapeText(item.name)}">${escapeText(item.name)}</span><span class="vault-badges">${tag(item)}${labelBadges(item)}</span>
+          <button type="button" class="plain vault-fav" data-do="star" aria-label="${starLabel}" data-tooltip="${starLabel}" aria-pressed="${item.favorite}">${glyph('star')}</button>
+        </div>
+        <div class="vault-meta">${meta||'未填写地址、账号或密码'}</div>
+      </div>
+      <div class="record-actions" role="group" aria-label="${escapeText(item.name)}的操作">
+        ${copyAllButton(item)}
+        ${plain('detail','file-text','查看详情')}
+        ${plain('edit','pencil','编辑记录')}
+        ${plain('delete','trash-2','删除记录')}
+      </div>
+    </div>`;
+  }
+  function refresh(resetPosition=false) {
+    const terms=keywords();
+    const visible=records.filter(item => matches(item,terms));
+    if (order.value==='star') visible.sort((first,second) => Number(second.favorite)-Number(first.favorite));
+    if (order.value==='name') visible.sort((first,second) => byName.compare(first.name,second.name));
+    if (order.value==='newest') visible.sort((first,second) => second.id-first.id);
+    find('#vault-heading').textContent=terms.length?'搜索结果':categoryNames.get(filter) || (filter==='star'?'我的收藏':'全部记录');
+    find('.vault-total').textContent=`${visible.length} 条`;
+    const scroll=list.scrollTop;
+    list.innerHTML=visible.map(row).join('');
+    list.scrollTop=resetPosition?0:scroll;
+    find('.vault-empty').hidden=visible.length>0;
+    const filtered = terms.length || labelFilter.value!=='';
+    find('.vault-empty p').textContent=filtered?'没有找到匹配的记录':filter==='star'?'还没有收藏记录':records.length?'暂无记录':'还没有记录';
+    const emptyAction=find('.vault-empty button');
+    emptyAction.dataset.do=filtered?'reset':filter==='star'?'reset':'add';
+    emptyAction.textContent=filtered||filter==='star'?'查看全部记录':'新增记录';
+    icons();
+  }
+  function selectFilter(key,clearSearch=false) {
+    filter=key;
+    if (clearSearch) search.value='';
+    countCategories();
+    moveIndicator(true);
+    refresh(true);
+  }
+  function drawGrid() {
+    if (backdrop.hidden) return;
+    if (!backdrop.firstChild) {
+      backdrop.append(document.createElement('canvas'));
+      for (let index=0;index<7;index++) {
+        const line=document.createElement('span');
+        line.style.setProperty('--timing',`${7+index}s`);
+        line.style.setProperty('--track',`${5+index*15}%`);
+        line.style.setProperty('--offset',`${-Math.random()*12}s`);
+        backdrop.append(line);
+      }
+    }
+    const canvas=backdrop.firstElementChild;
+    const width=backdrop.clientWidth;
+    const height=backdrop.clientHeight;
+    const scale=Math.min(2,window.devicePixelRatio||1);
+    if (canvas.width===Math.round(width*scale) && canvas.height===Math.round(height*scale)) return;
+    canvas.width=Math.round(width*scale);
+    canvas.height=Math.round(height*scale);
+    const context=canvas.getContext('2d');
+    context.scale(scale,scale);
+    context.lineWidth=.7;
+    context.strokeStyle='rgba(212,175,95,.11)';
+    const radius=9;
+    const halfWidth=radius*Math.sqrt(3)/2;
+    context.beginPath();
+    for (let rowIndex=0;rowIndex<height/13.5+2;rowIndex++) {
+      const centerY=rowIndex*radius*1.5;
+      for (let centerX=(rowIndex%2-2)*halfWidth;centerX<width+halfWidth;centerX+=halfWidth*2) {
+        context.moveTo(centerX-halfWidth,centerY-radius/2);
+        context.lineTo(centerX,centerY-radius);
+        context.lineTo(centerX+halfWidth,centerY-radius/2);
+        context.lineTo(centerX+halfWidth,centerY+radius/2);
+      }
+    }
+    context.stroke();
+  }
+  function setTheme(theme) {
+    clearTimeout(themeTimer);
+    root.classList.add('sw-t');
+    root.dataset.theme=theme;
+    for (const choice of all('[data-skin]')) choice.setAttribute('aria-pressed',String(choice.dataset.skin===theme));
+    backdrop.hidden=theme!=='gold';
+    drawGrid();
+    moveIndicator();
+    themeTimer=setTimeout(() => root.classList.remove('sw-t'),450);
+  }
+  function snapshot() {
+    return {version:1,theme:root.dataset.theme,shortcut:[...shortcut],records:records.map(item=>({...item})),categories:[...categoryNames].filter(([key])=>key).map(([id,name])=>({id,name}))};
+  }
+  function loadState(state) {
+    committed=state;
+    categoryNames.clear();
+    for (const {id,name} of state.categories) categoryNames.set(id,name);
+    categoryNames.set('','未分类');
+    records=state.records.map(item=>({...item}));
+    drawLabelOptions();
+    nextId=records.reduce((maximum,item)=>Math.max(maximum,item.id),0)+1;
+    shortcut=[...state.shortcut];
+    setTheme(state.theme);
+    if (filter!=='star' && !categoryNames.has(filter)) filter='all';
+    drawCategories();
+    countCategories();
+    moveIndicator();
+    refresh();
+  }
+  async function persist() {
+    busy=true;
+    try {
+      const state=snapshot();
+      await rpc('save',{state});
+      committed=state;
+      return true;
+    } catch (error) {
+      loadState(committed);
+      if (dialog.open) {
+        const status=dialog.querySelector('.operation-error');
+        if (status) { status.textContent=error.message; status.hidden=false; }
+      }
+      announce(error.message);
+      return false;
+    } finally { busy=false; }
+  }
+  function openModal(heading,content,item) {
+    recording=false;
+    dialog.dataset.record=item?.id??'';
+    dialog.innerHTML=`<div class="modal-heading"><h2 id="vault-modal-title">${escapeText(heading)}</h2>${plain('close','x','关闭')}</div>${content}<p class="operation-error field-help" role="alert" hidden></p>`;
+    if (!dialog.open) dialog.showModal();
+    icons();
+    dialog.querySelector('[data-autofocus],.ft button,form input,.transfer button,.setting-line button')?.focus({preventScroll:true});
+  }
+  function showDetails(item) {
+    const details=Object.entries(fields).map(([key,label]) => {
+      const reveal=key==='secret' && item[key] ? plain('reveal','eye','显示密码','aria-pressed="false"') : '';
+      return `<div class="view-group"><div><small>${label}</small>${fieldCopy(item,key)}</div>${reveal}</div>`;
+    }).join('');
+    openModal(item.name,`<div class="vault-preview">${tag(item)}${item.labels ? `<small>标签：${escapeText(item.labels)}</small>` : ''}${item.note ? `<small>${escapeText(item.note)}</small>` : ''}</div>${details}<div class="ft"><span class="details-feedback" role="status"></span>${copyAllButton(item)}${plain('edit','pencil','编辑记录')}</div>`,item);
+  }
+  const categoryOptions = selected => [...categoryNames].map(([key,label]) =>
+    `<option value="${key}" ${selected===key?'selected':''}>${escapeText(label)}</option>`
+  ).join('');
+  function createCategory(input) {
+    const name = input.value.trim();
+    if (!name || [...categoryNames.values()].some(label => normalize(label)===normalize(name))) {
+      input.setCustomValidity(name ? '分类名称已存在' : '请输入分类名称');
+      input.reportValidity();
+      return null;
+    }
+    const key = crypto.randomUUID().replaceAll('-','');
+    categoryNames.set(key,name);
+    drawCategories();
+    countCategories();
+    icons();
+    return key;
+  }
+  function addCategory() {
+    openModal('新增分类',`<form data-form="category"><div class="fi"><label for="vault-new-category">分类名称</label><input id="vault-new-category" class="ip" name="categoryName" required maxlength="20" autocomplete="off" placeholder="例如云服务"></div><div class="ft">${button('close','取消')}<button type="submit" class="vault-btn pri">新增分类</button></div></form>`);
+  }
+  async function addInlineCategory() {
+    if (busy) return;
+    const input = find('#vault-inline-category');
+    const key = createCategory(input);
+    if (key===null || !await persist() || !dialog.open) return;
+    const picker = find('#vault-category');
+    picker.innerHTML = categoryOptions(key);
+    input.value = '';
+    input.closest('.category-inline').hidden = true;
+    find('[data-do="show-category-input"]').setAttribute('aria-expanded','false');
+    picker.focus();
+  }
+  function edit(item) {
+    const category=item?.category ?? '';
+    const field=(key,label,attributes='',wide=false) => `<div class="fi${wide?' fw':''}"><label for="vault-${key}">${label}${key==='name'?'<em> *</em>':''}</label><input class="ip" name="${key}" id="vault-${key}" value="${escapeText(item?.[key])}" ${attributes}></div>`;
+    openModal(item?'编辑记录':'新增记录',`<form autocomplete="off">
+      <div class="fg">
+        ${field('name','名称','required maxlength="70" placeholder="如勤务管理后台"')}
+        <div class="fi"><label for="vault-category">分类</label><div class="category-picker"><select id="vault-category" class="sl" name="category">${categoryOptions(category)}</select><button type="button" class="ib" data-do="show-category-input" aria-label="新增分类" aria-expanded="false" aria-controls="vault-category-inline" data-tooltip="新增分类">${glyph('plus')}</button></div></div>
+        <div class="fi fw category-inline" id="vault-category-inline" hidden><input class="ip" id="vault-inline-category" aria-label="新分类名称" placeholder="输入分类名称" maxlength="20"><button type="button" class="vault-btn" data-do="save-inline-category">新增分类</button></div>
+        ${field('address','地址','maxlength="350" placeholder="网址或主机地址与端口"',true)}
+        ${field('account','账号','maxlength="128" placeholder="用户名或邮箱"')}
+        <div class="fi"><label for="vault-key">密码</label><div class="with-eye"><input class="ip" id="vault-key" name="secret" type="password" autocomplete="new-password" maxlength="128">${plain('reveal','eye','显示密码','aria-pressed="false"')}</div></div>
+        ${field('labels','标签（选填）','maxlength="110" placeholder="例如：生产，勤务系统"',true)}
+        <div class="fi fw"><label for="vault-note">备注</label><textarea class="ta" id="vault-note" name="note" maxlength="400" placeholder="选填">${escapeText(item?.note)}</textarea></div>
+      </div>
+      <div class="ft">${button('close','取消')}<button type="submit" class="vault-btn pri">保存记录</button></div>
+    </form>`,item);
+    find('#vault-key').value=item?.secret ?? '';
+  }
+  function settings() {
+    openModal('设置',`<div class="setting-line"><span>呼出 / 隐藏窗口</span><kbd>${shortcut.join(' + ')}</kbd>${button('record','更改','sm','keyboard')}</div>
+      <p class="field-help" role="status">${shortcutActive?'':'当前快捷键被占用，请更换。'}</p>
+      <div class="ft">${button('close','完成','pri')}</div>`);
+  }
+  function transfer() {
+    openModal('导入导出',`<div class="transfer">${button('import','导入备份','','upload')}${button('export','导出加密备份','','download')}</div>`);
+  }
+  function importDialog() {
+    openModal('导入加密备份',`<form data-form="import"><div class="fi"><label for="vault-recovery">恢复码</label><input class="ip" id="vault-recovery" type="password" name="code" required maxlength="64" autocomplete="off" placeholder="粘贴导出时生成的恢复码"></div><p class="field-help">导入会合并记录，已存在的记录保持原样。</p><div class="ft">${button('transfer','返回')}<button type="submit" class="vault-btn pri">选择备份文件</button></div></form>`);
+  }
+  async function runAction(action,payload) {
+    busy=true;
+    try { return await rpc(action,payload); }
+    catch (error) {
+      const status=dialog.querySelector('.operation-error');
+      if (status) { status.textContent=error.message; status.hidden=false; }
+      else announce(error.message);
+      return null;
+    } finally { busy=false; }
+  }
+  async function exportBackup() {
+    const result=await runAction('export');
+    if (!result) return;
+    openModal('加密备份已导出',`<p class="hint">${escapeText(result.name)}</p><p class="field-help">请另行保存恢复码。换设备时需要同时提供备份文件和恢复码。</p><div class="fi"><label for="export-code">恢复码</label><input class="ip" id="export-code" readonly value="${escapeText(result.code)}" autocomplete="off"></div><div class="ft">${button('copy-recovery','复制恢复码','','copy')}${button('close','完成','pri')}</div>`);
+  }
+
+  const copiedTimers=new WeakMap();
+  async function quickCopy(target,item) {
+    const key=target.dataset.copy;
+    const allFields = key==='all';
+    const value = allFields ? Object.entries(fields).map(([field,label]) => `${label}：${item[field]}`).join('\r\n') : item[key];
+    if (!value) return;
+    const detailStatus = target.closest('dialog')?.querySelector('.details-feedback');
+    try {
+      await rpc('copy',{value,sensitive:key==='secret'||(allFields&&Boolean(item.secret))});
+    } catch (error) {
+      if (detailStatus) detailStatus.textContent=error.message;
+      else announce(error.message);
+      return;
+    }
+    if (!target.isConnected) return;
+    clearTimeout(copiedTimers.get(target));
+    target.classList.add('done');
+    if (allFields) {
+      target.innerHTML=glyph('check');
+      icons();
+    }
+    copiedTimers.set(target,setTimeout(() => {
+      if (!target.isConnected) return;
+      target.classList.remove('done');
+      if (allFields) {
+        target.innerHTML=glyph('copy');
+        icons();
+      }
+    },1100));
+    const message = `${allFields?'地址、账号和密码':fields[key]}已复制`;
+    if (detailStatus) detailStatus.textContent=message;
+    else announce(`${item.name}的${message}`);
+  }
+
+  search.addEventListener('input',() => refresh(true));
+  for (const menu of [order,labelFilter]) {
+    const trigger=find(`[popovertarget="${menu.id}"]`);
+    Object.defineProperty(menu,'value',{
+      get(){return menu.dataset.value;},
+      set(value){
+        menu.dataset.value=value;
+        const choices=[...menu.querySelectorAll('[data-choice]')];
+        for (const choice of choices) choice.setAttribute('aria-pressed',String(choice.dataset.choice===value));
+        const selected=choices.find(choice=>choice.dataset.choice===value);
+        trigger.title=`${menu.getAttribute('aria-label')}（${selected?.textContent || '全部标签'}）`;
+        trigger.classList.toggle('filter-active',Boolean(value)&&value!=='default');
+      }
+    });
+    menu.addEventListener('click',event => {
+      const choice=event.target.closest('[data-choice]');
+      if (!choice) return;
+      menu.value=choice.dataset.choice;
+      menu.hidePopover();
+      trigger.focus({preventScroll:true});
+      refresh(true);
+    });
+  }
+  function setListSecrets(shown) {
+    const label=shown?'隐藏列表全部密码':'显示列表全部密码';
+    showListSecrets.setAttribute('aria-pressed',String(shown));
+    showListSecrets.setAttribute('aria-label',label);
+    showListSecrets.title=label;
+    refresh();
+  }
+  showListSecrets.addEventListener('click',() => setListSecrets(showListSecrets.getAttribute('aria-pressed')!=='true'));
+  dialog.addEventListener('close',() => {
+    if (dialog.open) return;
+    recording=false;
+    dialog.replaceChildren();
+    dialog.removeAttribute('data-record');
+  });
+  dialog.addEventListener('input',event => event.target.setCustomValidity?.(''));
+  dialog.addEventListener('keydown',event => {
+    if (event.key==='Enter' && event.target.id==='vault-inline-category' && !event.isComposing) {
+      event.preventDefault();
+      addInlineCategory();
+    }
+  });
+  dialog.addEventListener('submit',async event => {
+    event.preventDefault();
+    if (busy) return;
+    const form=event.target;
+    if (form.dataset.form==='import') {
+      const result=await runAction('import',{code:form.elements.namedItem('code').value});
+      if (!result) return;
+      dialog.close();
+      labelFilter.value='';
+      loadState(result.state);
+      selectFilter('all',true);
+      announce(`已导入 ${result.added} 条记录、${result.addedCategories} 个分类`);
+      return;
+    }
+    if (form.dataset.form==='category') {
+      const key=createCategory(form.elements.namedItem('categoryName'));
+      if (key===null || !await persist()) return;
+      dialog.close();
+      labelFilter.value='';
+      selectFilter(key,true);
+      find(`[data-filter="${key}"]`)?.focus();
+      announce('分类已新增');
+      return;
+    }
+    const item=recordFor(form);
+    const data=Object.fromEntries(new FormData(form));
+    data.name=data.name.trim();
+    data.address=data.address.trim();
+    data.account=data.account.trim();
+    data.labels=[...new Set(splitLabels(data.labels))].join('，');
+    if (!data.name) {
+      form.elements.namedItem('name').setCustomValidity('请输入记录名称');
+      form.reportValidity();
+      return;
+    }
+    const saved=item||{id:nextId++,favorite:filter==='star'};
+    Object.assign(saved,data);
+    if (!item) records.unshift(saved);
+    if (!await persist()) return;
+    dialog.close();
+    drawCategories();
+    drawLabelOptions();
+    if (!matchesLabel(saved)) labelFilter.value='';
+    if (!matches(saved,keywords())) selectFilter(belongs(saved)?filter:'all',true);
+    else { countCategories(); refresh(); }
+    find(`.vault-row[data-record="${saved.id}"] .record-name`)?.focus();
+    announce(item?'修改已保存':'记录已添加');
+  });
+  root.addEventListener('click',async event => {
+    if (event.target===dialog) {
+      const bounds=dialog.getBoundingClientRect();
+      if (event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom) dialog.close();
+      return;
+    }
+    const control=event.target.closest('button');
+    if (!control||control.disabled||busy) return;
+    const item=recordFor(control);
+    if (control.dataset.skin) { setTheme(control.dataset.skin); await persist(); return; }
+    if (control.hasAttribute('data-filter')) return selectFilter(control.dataset.filter);
+    if (control.dataset.copy) return quickCopy(control,item);
+    switch (control.dataset.do) {
+      case 'reset': labelFilter.value=''; selectFilter('all',true); search.focus(); break;
+      case 'add-category': addCategory(); break;
+      case 'show-category-input': {
+        const inline=find('.category-inline');
+        inline.hidden=!inline.hidden;
+        control.setAttribute('aria-expanded',String(!inline.hidden));
+        if (!inline.hidden) inline.querySelector('input').focus();
+        break;
+      }
+      case 'save-inline-category': addInlineCategory(); break;
+      case 'star': {
+        item.favorite=!item.favorite;
+        if (!await persist()) break;
+        if (filter==='star'||order.value==='star') {
+          refresh();
+          (find(`.vault-row[data-record="${item.id}"] .vault-fav`)||find('[data-filter="star"]')).focus({preventScroll:true});
+        } else {
+          control.setAttribute('aria-pressed',String(item.favorite));
+          control.dataset.tooltip=item.favorite?'取消收藏':'添加收藏';
+          control.setAttribute('aria-label',control.dataset.tooltip);
+        }
+        announce(item.favorite?'已添加到收藏':'已取消收藏');
+        break;
+      }
+      case 'detail':showDetails(item);break;
+      case 'edit':edit(item);break;
+      case 'add':edit();break;
+      case 'delete':
+        openModal('确认删除「'+item.name+'」？',`<div class="vault-preview">${tag(item)}${escapeText(item.account||item.address)}</div><p>该记录的地址、账号和密码将一并删除，无法撤销。</p><div class="ft">${button('close','取消')}${button('confirm-delete','确认删除','pri danger')}</div>`,item);
+        break;
+      case 'confirm-delete':
+        records.splice(records.indexOf(item),1);
+        if (!await persist()) break;
+        dialog.close();
+        if (filter===''&&!records.some(entry=>!entry.category)) filter='all';
+        drawCategories();
+        drawLabelOptions();
+        countCategories();
+        moveIndicator();
+        refresh();
+        search.focus({preventScroll:true});
+        announce('记录已删除');
+        break;
+      case 'reveal': {
+        const reveal=control.getAttribute('aria-pressed')!=='true';
+        const field=dialog.querySelector('#vault-key');
+        if (field) field.type=reveal?'text':'password';
+        else dialog.querySelector('[data-value="secret"]').textContent=reveal?item.secret:passwordMask;
+        control.setAttribute('aria-pressed',String(reveal));
+        control.title=reveal?'隐藏密码':'显示密码';
+        control.setAttribute('aria-label',control.title);
+        control.innerHTML=glyph(reveal?'eye-off':'eye');
+        icons();
+        break;
+      }
+      case 'settings':settings();break;
+      case 'transfer':transfer();break;
+      case 'export':await exportBackup();break;
+      case 'import':importDialog();break;
+      case 'copy-recovery': {
+        const copied=await runAction('copy',{value:find('#export-code').value,sensitive:true});
+        if (copied) control.textContent='已复制';
+        break;
+      }
+      case 'record':
+        recording=!recording;
+        control.textContent=recording?'取消':'更改';
+        find('.vault-modal .field-help').textContent=recording?'按下 Alt 或 Ctrl 与字母、数字的组合，可加 Shift。':'';
+        break;
+      case 'close':dialog.close();break;
+    }
+  });
+  document.addEventListener('keydown',async event => {
+    if (event.isComposing||event.repeat) return;
+    if (event.metaKey||!(event.altKey||event.ctrlKey)||!/^[A-Za-z0-9]$/.test(event.key)) return;
+    const keys=[event.ctrlKey&&'Ctrl',event.altKey&&'Alt',event.shiftKey&&'Shift',event.key.toUpperCase()].filter(Boolean);
+    if (recording&&dialog.open) {
+      event.preventDefault();
+      if (busy) return;
+      if (keys.length===2&&keys[0]==='Ctrl'&&'ACVXZY'.includes(keys[1])) {
+        find('.vault-modal .field-help').textContent='这组快捷键用于常见编辑操作，请换一个。';
+        return;
+      }
+      if (!shortcutActive && keys.join('+')===shortcut.join('+')) {
+        find('.vault-modal .field-help').textContent='当前组合已被占用，请换一个。';
+        return;
+      }
+      shortcut=keys;
+      recording=false;
+      const saved=await persist();
+      if (saved) shortcutActive=true;
+      const display=find('.vault-modal kbd');
+      if (!display) return;
+      display.textContent=shortcut.join(' + ');
+      find('.vault-modal [data-do="record"]').textContent='更改';
+      find('.vault-modal .field-help').textContent=saved?'快捷键已更改。':'';
+    }
+  });
+  new ResizeObserver(() => {moveIndicator();drawGrid();}).observe(root);
+  rpc('load').then(({state,shortcutActive:active}) => {
+    shortcutActive=active;
+    loadState(state);
+    shell.setAttribute('aria-busy','false');
+    search.focus({preventScroll:true});
+    if (!shortcutActive) announce('默认快捷键不可用，请在设置中更换');
+  }).catch(error => announce(error.message));
+})();
+</script>
+</body>
+</html>

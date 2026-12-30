@@ -1,0 +1,6 @@
+/keybox-build/
+/keybox-check/
+/keybox-deps/
+/WebView2/
+*.keybox
+vault.bin
