@@ -12,6 +12,9 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle(Keybox.Program.DisplayName)]
 [assembly: AssemblyProduct(Keybox.Program.DisplayName)]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyInformationalVersion("1.0.0")]
 
 namespace Keybox
 {
